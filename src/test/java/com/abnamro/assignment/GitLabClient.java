@@ -35,8 +35,8 @@ public class GitLabClient {
         return request().delete("/projects/{projectId}", projectId);
     }
 
-    Response createIssue(long projectId, String title) {
-        return request().body(Map.of("title", title)).post("/projects/{projectId}/issues", projectId);
+    Response createIssue(long projectId, Map<String, Object> fields) {
+        return request().body(fields).post("/projects/{projectId}/issues", projectId);
     }
 
     Response getIssue(long projectId, int iid) {

@@ -2,12 +2,12 @@ package com.abnamro.assignment;
 
 import io.cucumber.java.AfterAll;
 import io.cucumber.java.BeforeAll;
+import io.cucumber.java.en.And;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
 import io.restassured.response.Response;
-
 import java.util.Map;
-
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.equalTo;
 
 public class IssueSteps {
@@ -26,15 +26,16 @@ public class IssueSteps {
         ProjectSetup.delete();
     }
 
-    @When("I create an issue with title {string}")
-    public void iCreateAnIssueWithTitle(String title) {
-        response = client.createIssue(ProjectSetup.projectId, title);
-        issueId = response.path("iid");
-    }
-
     @When("I get the issue")
     public void iGetTheIssue() {
         response = client.getIssue(ProjectSetup.projectId, issueId);
+    }
+
+    @When("I create an issue with title {string}, description {string} and labels {string}")
+    public void iCreateAnIssueWithTitleDescriptionAndLabels(String title, String description, String labels) {
+        response = client.createIssue(ProjectSetup.projectId,
+                Map.of("title", title, "description", description, "labels", labels));
+        issueId = response.path("iid");
     }
 
     @When("I update the issue title to {string} and the description to {string}")
@@ -66,5 +67,15 @@ public class IssueSteps {
     @Then("the issue can no longer be found")
     public void theIssueCanNoLongerBeFound() {
         client.getIssue(ProjectSetup.projectId, issueId).then().statusCode(404);
+    }
+
+    @And("the issue has the labels {string}")
+    public void theIssueHasTheLabels(String labels) {
+        response.then().body("labels", containsInAnyOrder(labels.split(",")));
+    }
+
+    @And("the issue state is {string}")
+    public void theIssueStateIs(String state) {
+        response.then().body("state", equalTo(state));
     }
 }

@@ -2,7 +2,6 @@ package com.abnamro.assignment;
 
 import io.cucumber.java.AfterAll;
 import io.cucumber.java.BeforeAll;
-import io.cucumber.java.en.And;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
 import io.restassured.http.ContentType;
@@ -16,9 +15,8 @@ import static org.hamcrest.Matchers.equalTo;
 public class IssueSteps {
 
     private static final String BASE_URL = "https://gitlab.com/api/v4";
-
     private static int projectId;
-
+    private Integer issueId;
     private Response response;
 
     @BeforeAll
@@ -32,22 +30,6 @@ public class IssueSteps {
                 .then().statusCode(201)
                 .extract().jsonPath().getInt("id");
     }
-
-    @When("I create an issue with title {string}")
-    public void iCreateAnIssueWithTitle(String title) {
-        response = given()
-                .baseUri(BASE_URL)
-                .header("Authorization", "Bearer " + Config.get("gitlab.token"))
-                .contentType(ContentType.JSON)
-                .body(Map.of("title", title))
-                .post("/projects/{projectId}/issues", projectId);
-    }
-
-    @Then("the response status is {int}")
-    public void theResponseStatusIs(int status) {
-        response.then().statusCode(status);
-    }
-
     @AfterAll
     public static void deleteTestProject() {
         given()
@@ -57,8 +39,32 @@ public class IssueSteps {
                 .then().statusCode(202);
     }
 
+    @When("I create an issue with title {string}")
+    public void iCreateAnIssueWithTitle(String title) {
+        response = given()
+                .baseUri(BASE_URL)
+                .header("Authorization", "Bearer " + Config.get("gitlab.token"))
+                .contentType(ContentType.JSON)
+                .body(Map.of("title", title))
+                .post("/projects/{projectId}/issues", projectId);
+        issueId = response.path("iid");
+    }
+
+    @Then("the response status is {int}")
+    public void theResponseStatusIs(int status) {
+        response.then().statusCode(status);
+    }
+
     @Then("the issue title is {string}")
     public void theIssueTitleIs(String title) {
         response.then().body("title", equalTo(title));
+    }
+
+    @When("I get the issue")
+    public void iGetTheIssue() {
+        response = given()
+                .baseUri(BASE_URL)
+                .header("Authorization", "Bearer " + Config.get("gitlab.token"))
+                .get("/projects/{projectId}/issues/{iid}", projectId, issueId);
     }
 }

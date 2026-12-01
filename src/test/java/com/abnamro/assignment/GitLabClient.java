@@ -9,7 +9,7 @@ import java.util.Map;
 
 import static io.restassured.RestAssured.given;
 
-public class GitLabClient {
+final class GitLabClient {
 
     private static final String BASE_URL = "https://gitlab.com/api/v4";
 
@@ -43,6 +43,10 @@ public class GitLabClient {
         return request().get("/projects/{projectId}/issues/{iid}", projectId, iid);
     }
 
+    Response listIssues(long projectId) {
+        return request().get("/projects/{projectId}/issues", projectId);
+    }
+
     Response updateIssue(long projectId, int iid, Map<String, Object> changes) {
         return request().body(changes).put("/projects/{projectId}/issues/{iid}", projectId, iid);
     }
@@ -50,6 +54,7 @@ public class GitLabClient {
     Response deleteIssue(long projectId, int iid) {
         return request().delete("/projects/{projectId}/issues/{iid}", projectId, iid);
     }
+
     Response setTimeEstimate(long projectId, int iid, String duration) {
         return request().body(Map.of("duration", duration))
                 .post("/projects/{projectId}/issues/{iid}/time_estimate", projectId, iid);
@@ -57,6 +62,16 @@ public class GitLabClient {
 
     Response resetTimeEstimate(long projectId, int iid) {
         return request().post("/projects/{projectId}/issues/{iid}/reset_time_estimate", projectId, iid);
+    }
+
+    Response cloneIssue(long projectId, int iid, long targetProjectId) {
+        return request().body(Map.of("to_project_id", targetProjectId))
+                .post("/projects/{projectId}/issues/{iid}/clone", projectId, iid);
+    }
+
+    Response moveIssue(long projectId, int iid, long targetProjectId) {
+        return request().body(Map.of("to_project_id", targetProjectId))
+                .post("/projects/{projectId}/issues/{iid}/move", projectId, iid);
     }
 
     private RequestSpecification request() {

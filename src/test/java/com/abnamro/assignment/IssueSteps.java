@@ -2,58 +2,106 @@ package com.abnamro.assignment;
 
 import io.cucumber.java.AfterAll;
 import io.cucumber.java.BeforeAll;
-import io.cucumber.java.PendingException;
-import io.cucumber.java.en.And;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
 import io.restassured.response.Response;
+
 import java.util.Map;
 
-import static org.hamcrest.Matchers.*;
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.containsInAnyOrder;
+import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.nullValue;
 
 public class IssueSteps {
 
     private final GitLabClient client = GitLabClient.authenticated();
     private Response response;
+    private long issueProjectId;
+    private Integer issueIid;
     private Integer issueId;
+    private Integer originalIid;
 
     @BeforeAll
-    public static void createTestProject() {
+    public static void createTestProjects() {
         ProjectSetup.create();
     }
 
     @AfterAll
-    public static void deleteTestProject() {
+    public static void deleteTestProjects() {
         ProjectSetup.delete();
-    }
-
-    @When("I get the issue")
-    public void iGetTheIssue() {
-        response = client.getIssue(ProjectSetup.projectId, issueId);
     }
 
     @When("I create an issue with title {string}, description {string} and labels {string}")
     public void iCreateAnIssueWithTitleDescriptionAndLabels(String title, String description, String labels) {
-        response = client.createIssue(ProjectSetup.projectId,
+        issueProjectId = ProjectSetup.projectId;
+        response = client.createIssue(issueProjectId,
                 Map.of("title", title, "description", description, "labels", labels));
-        issueId = response.path("iid");
+        issueIid = response.path("iid");
+        issueId = response.path("id");
+    }
+
+    @When("I get the issue")
+    public void iGetTheIssue() {
+        response = client.getIssue(issueProjectId, issueIid);
+    }
+
+    @When("I list the issues of the project")
+    public void iListTheIssuesOfTheProject() {
+        response = client.listIssues(issueProjectId);
     }
 
     @When("I update the issue title to {string} and the description to {string}")
     public void iUpdateTheIssueTitleToAndTheDescriptionTo(String title, String description) {
-        response = client.updateIssue(ProjectSetup.projectId, issueId,
+        response = client.updateIssue(issueProjectId, issueIid,
                 Map.of("title", title, "description", description));
     }
 
     @When("I add the label {string} and remove the label {string}")
     public void iAddTheLabelAndRemoveTheLabel(String add, String remove) {
-        response = client.updateIssue(ProjectSetup.projectId, issueId,
+        response = client.updateIssue(issueProjectId, issueIid,
                 Map.of("add_labels", add, "remove_labels", remove));
+    }
+
+    @When("I set the time estimate of the issue to {string}")
+    public void iSetTheTimeEstimateOfTheIssueTo(String duration) {
+        response = client.setTimeEstimate(issueProjectId, issueIid, duration);
+    }
+
+    @When("I remove the time estimate of the issue")
+    public void iRemoveTheTimeEstimateOfTheIssue() {
+        response = client.resetTimeEstimate(issueProjectId, issueIid);
+    }
+
+    @When("I close the issue")
+    public void iCloseTheIssue() {
+        response = client.updateIssue(issueProjectId, issueIid, Map.of("state_event", "close"));
+    }
+
+    @When("I reopen the issue")
+    public void iReopenTheIssue() {
+        response = client.updateIssue(issueProjectId, issueIid, Map.of("state_event", "reopen"));
+    }
+
+    @When("I clone the issue to the target project")
+    public void iCloneTheIssueToTheTargetProject() {
+        response = client.cloneIssue(issueProjectId, issueIid, ProjectSetup.targetProjectId);
+    }
+
+    @When("I move the issue to the target project")
+    public void iMoveTheIssueToTheTargetProject() {
+        originalIid = issueIid;
+        response = client.moveIssue(issueProjectId, issueIid, ProjectSetup.targetProjectId);
+        issueProjectId = ProjectSetup.targetProjectId;
+        issueIid = response.path("iid");
+        issueId = response.path("id");
     }
 
     @When("I delete the issue")
     public void iDeleteTheIssue() {
-        response = client.deleteIssue(ProjectSetup.projectId, issueId);
+        response = client.deleteIssue(issueProjectId, issueIid);
     }
 
     @Then("the response status is {int}")
@@ -71,40 +119,53 @@ public class IssueSteps {
         response.then().body("description", equalTo(description));
     }
 
-    @Then("the issue can no longer be found")
-    public void theIssueCanNoLongerBeFound() {
-        client.getIssue(ProjectSetup.projectId, issueId).then().statusCode(404);
-    }
-
-    @And("the issue has the labels {string}")
+    @Then("the issue has the labels {string}")
     public void theIssueHasTheLabels(String labels) {
         response.then().body("labels", containsInAnyOrder(labels.split(",")));
     }
 
-    @And("the issue state is {string}")
+    @Then("the issue state is {string}")
     public void theIssueStateIs(String state) {
         response.then().body("state", equalTo(state));
     }
 
-    @When("I set the time estimate of the issue to {string}")
-    public void iSetTheTimeEstimateOfTheIssueTo(String duration) {
-        response = client.setTimeEstimate(ProjectSetup.projectId, issueId, duration);
-    }
-
-    @And("the time estimate is {string}")
+    @Then("the time estimate is {string}")
     public void theTimeEstimateIs(String estimate) {
         response.then().body("human_time_estimate", equalTo(estimate));
     }
 
-    @When("I remove the time estimate of the issue")
-    public void iRemoveTheTimeEstimateOfTheIssue() {
-        response = client.resetTimeEstimate(ProjectSetup.projectId, issueId);
-    }
-
-    @And("the issue has no time estimate")
+    @Then("the issue has no time estimate")
     public void theIssueHasNoTimeEstimate() {
         response.then()
                 .body("time_estimate", equalTo(0))
                 .body("human_time_estimate", nullValue());
+    }
+
+    @Then("the list contains the issue")
+    public void theListContainsTheIssue() {
+        response.then().body("id", hasItem(issueId));
+    }
+
+    @Then("the issue belongs to the target project")
+    public void theIssueBelongsToTheTargetProject() {
+        assertThat(response.jsonPath().getLong("project_id"), equalTo(ProjectSetup.targetProjectId));
+    }
+
+    @Then("the clone is a different issue from the original")
+    public void theCloneIsADifferentIssueFromTheOriginal() {
+        response.then().body("id", not(equalTo(issueId)));
+    }
+
+    @Then("the original issue is closed and points to the moved issue")
+    public void theOriginalIssueIsClosedAndPointsToTheMovedIssue() {
+        client.getIssue(ProjectSetup.projectId, originalIid).then()
+                .statusCode(200)
+                .body("state", equalTo("closed"))
+                .body("moved_to_id", equalTo(issueId));
+    }
+
+    @Then("the issue can no longer be found")
+    public void theIssueCanNoLongerBeFound() {
+        client.getIssue(issueProjectId, issueIid).then().statusCode(404);
     }
 }

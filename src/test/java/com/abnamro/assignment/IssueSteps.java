@@ -2,6 +2,7 @@ package com.abnamro.assignment;
 
 import io.cucumber.java.AfterAll;
 import io.cucumber.java.BeforeAll;
+import io.cucumber.java.PendingException;
 import io.cucumber.java.en.And;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
@@ -44,6 +45,12 @@ public class IssueSteps {
                 Map.of("title", title, "description", description));
     }
 
+    @When("I add the label {string} and remove the label {string}")
+    public void iAddTheLabelAndRemoveTheLabel(String add, String remove) {
+        response = client.updateIssue(ProjectSetup.projectId, issueId,
+                Map.of("add_labels", add, "remove_labels", remove));
+    }
+
     @When("I delete the issue")
     public void iDeleteTheIssue() {
         response = client.deleteIssue(ProjectSetup.projectId, issueId);
@@ -78,4 +85,5 @@ public class IssueSteps {
     public void theIssueStateIs(String state) {
         response.then().body("state", equalTo(state));
     }
+
 }

@@ -22,6 +22,10 @@ Feature: The life of an issue
     Then the response status is 200
     And the issue title is "Report export fails for large reports"
 
+    When I add the label "urgent" and remove the label "backend"
+    Then the response status is 200
+    And the issue has the labels "bug,urgent"
+
     When I delete the issue
     Then the response status is 204
     And the issue can no longer be found

@@ -26,6 +26,14 @@ Feature: The life of an issue
     Then the response status is 200
     And the issue has the labels "bug,urgent"
 
+    When I set the time estimate of the issue to "1h"
+    Then the response status is 200
+    And the time estimate is "1h"
+
+    When I remove the time estimate of the issue
+    Then the response status is 200
+    And the issue has no time estimate
+
     When I delete the issue
     Then the response status is 204
     And the issue can no longer be found

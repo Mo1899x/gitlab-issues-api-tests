@@ -50,6 +50,14 @@ public class GitLabClient {
     Response deleteIssue(long projectId, int iid) {
         return request().delete("/projects/{projectId}/issues/{iid}", projectId, iid);
     }
+    Response setTimeEstimate(long projectId, int iid, String duration) {
+        return request().body(Map.of("duration", duration))
+                .post("/projects/{projectId}/issues/{iid}/time_estimate", projectId, iid);
+    }
+
+    Response resetTimeEstimate(long projectId, int iid) {
+        return request().post("/projects/{projectId}/issues/{iid}/reset_time_estimate", projectId, iid);
+    }
 
     private RequestSpecification request() {
         return given().spec(spec);

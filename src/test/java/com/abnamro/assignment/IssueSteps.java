@@ -8,8 +8,8 @@ import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
 import io.restassured.response.Response;
 import java.util.Map;
-import static org.hamcrest.Matchers.containsInAnyOrder;
-import static org.hamcrest.Matchers.equalTo;
+
+import static org.hamcrest.Matchers.*;
 
 public class IssueSteps {
 
@@ -86,4 +86,25 @@ public class IssueSteps {
         response.then().body("state", equalTo(state));
     }
 
+    @When("I set the time estimate of the issue to {string}")
+    public void iSetTheTimeEstimateOfTheIssueTo(String duration) {
+        response = client.setTimeEstimate(ProjectSetup.projectId, issueId, duration);
+    }
+
+    @And("the time estimate is {string}")
+    public void theTimeEstimateIs(String estimate) {
+        response.then().body("human_time_estimate", equalTo(estimate));
+    }
+
+    @When("I remove the time estimate of the issue")
+    public void iRemoveTheTimeEstimateOfTheIssue() {
+        response = client.resetTimeEstimate(ProjectSetup.projectId, issueId);
+    }
+
+    @And("the issue has no time estimate")
+    public void theIssueHasNoTimeEstimate() {
+        response.then()
+                .body("time_estimate", equalTo(0))
+                .body("human_time_estimate", nullValue());
+    }
 }

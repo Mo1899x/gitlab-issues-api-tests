@@ -16,16 +16,25 @@ final class GitLabClient {
     private final RequestSpecification spec;
 
     GitLabClient(String token) {
+        this(Map.of("Authorization", "Bearer " + token));
+    }
+
+    private GitLabClient(Map<String, String> headers) {
         spec = new RequestSpecBuilder()
                 .setBaseUri(BASE_URL)
                 .setContentType(ContentType.JSON)
-                .addHeader("Authorization", "Bearer " + token)
+                .addHeaders(headers)
                 .build();
     }
 
     static GitLabClient authenticated() {
         return new GitLabClient(Config.get("gitlab.token"));
     }
+
+    static GitLabClient withoutToken() {
+        return new GitLabClient(Map.of());
+    }
+
 
     Response createProject(String name) {
         return request().body(Map.of("name", name)).post("/projects");

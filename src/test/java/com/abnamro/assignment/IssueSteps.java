@@ -2,6 +2,7 @@ package com.abnamro.assignment;
 
 import io.cucumber.java.AfterAll;
 import io.cucumber.java.BeforeAll;
+import io.cucumber.java.en.And;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
@@ -21,7 +22,7 @@ import static org.hamcrest.Matchers.nullValue;
 
 public class IssueSteps {
 
-    private final GitLabClient client = GitLabClient.authenticated();
+    private GitLabClient client = GitLabClient.authenticated();
     private Response response;
     private long issueProjectId;
     private Integer issueIid;
@@ -218,5 +219,27 @@ public class IssueSteps {
 
     private static String unique(String prefix) {
         return prefix + UUID.randomUUID().toString().substring(0, 8);
+    }
+
+    @Given("an issue exists with title {string}")
+    public void anIssueExistsWithTitle(String title) {
+        Response created = createForSetup(Map.of("title", title));
+        issueProjectId = ProjectSetup.projectId;
+        issueIid = created.path("iid");
+        issueId = created.path("id");
+    }
+
+    @And("the request is sent by {string}")
+    public void theRequestIsSentBy(String user) {
+        client = switch (user) {
+            case "a user with an invalid token" -> new GitLabClient("not-a-valid-token");
+            case "a user without a token" -> GitLabClient.withoutToken();
+            default -> throw new IllegalArgumentException("Unknown user: " + user);
+        };
+    }
+
+    @When("I create an issue with title {string}")
+    public void iCreateAnIssueWithTitle(String title) {
+        response = client.createIssue(ProjectSetup.projectId, Map.of("title", title));
     }
 }

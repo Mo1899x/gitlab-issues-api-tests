@@ -1,4 +1,6 @@
+@list
 Feature: Find issues in a project
+  Filter and search must return exactly the right issues.
 
   Scenario Outline: Filtering by state "<state>" returns only the <state> issue
 

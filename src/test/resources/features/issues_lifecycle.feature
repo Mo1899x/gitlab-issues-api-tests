@@ -1,5 +1,4 @@
-Feature: The life of an issue
-  Create, read, update and delete an issue through the GitLab Issues API.
+Feature: The life of an issue Create, read, update and delete an issue through the GitLab Issues API.
 
   Scenario: An issue is created, read, changed, cloned, moved and deleted
 

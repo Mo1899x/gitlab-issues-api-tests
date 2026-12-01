@@ -2,13 +2,17 @@ package com.abnamro.assignment;
 
 import io.cucumber.java.AfterAll;
 import io.cucumber.java.BeforeAll;
+import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
 import io.restassured.response.Response;
 
+import java.util.HashMap;
 import java.util.Map;
+import java.util.UUID;
 
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasItem;
@@ -23,6 +27,8 @@ public class IssueSteps {
     private Integer issueIid;
     private Integer issueId;
     private Integer originalIid;
+    private String uniqueValue;
+    private final Map<String, Integer> issueIdsByState = new HashMap<>();
 
     @BeforeAll
     public static void createTestProjects() {
@@ -32,6 +38,23 @@ public class IssueSteps {
     @AfterAll
     public static void deleteTestProjects() {
         ProjectSetup.delete();
+    }
+
+    @Given("an open and a closed issue exist with the same unique label")
+    public void anOpenAndAClosedIssueExistWithTheSameUniqueLabel() {
+        uniqueValue = unique("label-");
+        Response open = createForSetup(Map.of("title", "Open issue", "labels", uniqueValue));
+        Response closed = createForSetup(Map.of("title", "Closed issue", "labels", uniqueValue));
+        client.updateIssue(ProjectSetup.projectId, closed.path("iid"), Map.of("state_event", "close"))
+                .then().statusCode(200);
+        issueIdsByState.put("opened", open.path("id"));
+        issueIdsByState.put("closed", closed.path("id"));
+    }
+
+    @Given("an issue exists with a unique title")
+    public void anIssueExistsWithAUniqueTitle() {
+        uniqueValue = unique("title-");
+        issueId = createForSetup(Map.of("title", uniqueValue)).path("id");
     }
 
     @When("I create an issue with title {string}, description {string} and labels {string}")
@@ -50,7 +73,17 @@ public class IssueSteps {
 
     @When("I list the issues of the project")
     public void iListTheIssuesOfTheProject() {
-        response = client.listIssues(issueProjectId);
+        response = client.listIssues(issueProjectId, Map.of());
+    }
+
+    @When("I list the issues with that label and state {string}")
+    public void iListTheIssuesWithThatLabelAndState(String state) {
+        response = client.listIssues(ProjectSetup.projectId, Map.of("labels", uniqueValue, "state", state));
+    }
+
+    @When("I search the issues for that title")
+    public void iSearchTheIssuesForThatTitle() {
+        response = client.listIssues(ProjectSetup.projectId, Map.of("search", uniqueValue));
     }
 
     @When("I update the issue title to {string} and the description to {string}")
@@ -146,6 +179,16 @@ public class IssueSteps {
         response.then().body("id", hasItem(issueId));
     }
 
+    @Then("the list contains only the {word} issue")
+    public void theListContainsOnlyTheIssue(String state) {
+        response.then().body("id", contains(issueIdsByState.get(state)));
+    }
+
+    @Then("the list contains only that issue")
+    public void theListContainsOnlyThatIssue() {
+        response.then().body("id", contains(issueId));
+    }
+
     @Then("the issue belongs to the target project")
     public void theIssueBelongsToTheTargetProject() {
         assertThat(response.jsonPath().getLong("project_id"), equalTo(ProjectSetup.targetProjectId));
@@ -167,5 +210,13 @@ public class IssueSteps {
     @Then("the issue can no longer be found")
     public void theIssueCanNoLongerBeFound() {
         client.getIssue(issueProjectId, issueIid).then().statusCode(404);
+    }
+
+    private Response createForSetup(Map<String, Object> fields) {
+        return client.createIssue(ProjectSetup.projectId, fields).then().statusCode(201).extract().response();
+    }
+
+    private static String unique(String prefix) {
+        return prefix + UUID.randomUUID().toString().substring(0, 8);
     }
 }

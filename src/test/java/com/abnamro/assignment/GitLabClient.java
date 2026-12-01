@@ -43,8 +43,8 @@ final class GitLabClient {
         return request().get("/projects/{projectId}/issues/{iid}", projectId, iid);
     }
 
-    Response listIssues(long projectId) {
-        return request().get("/projects/{projectId}/issues", projectId);
+    Response listIssues(long projectId, Map<String, Object> filters) {
+        return request().queryParams(filters).get("/projects/{projectId}/issues", projectId);
     }
 
     Response updateIssue(long projectId, int iid, Map<String, Object> changes) {

@@ -2,6 +2,7 @@ package com.abnamro.assignment;
 
 import io.cucumber.java.AfterAll;
 import io.cucumber.java.BeforeAll;
+import io.cucumber.java.PendingException;
 import io.cucumber.java.en.And;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
@@ -19,6 +20,7 @@ import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.nullValue;
+import static org.hamcrest.Matchers.containsStringIgnoringCase;
 
 public class IssueSteps {
 
@@ -241,5 +243,25 @@ public class IssueSteps {
     @When("I create an issue with title {string}")
     public void iCreateAnIssueWithTitle(String title) {
         response = client.createIssue(ProjectSetup.projectId, Map.of("title", title));
+    }
+
+    @When("I create an issue without a title")
+    public void iCreateAnIssueWithoutATitle() {
+        response = client.createIssue(ProjectSetup.projectId, Map.of());
+    }
+
+    @And("the error message mentions {string}")
+    public void theErrorMessageMentions(String text) {
+        assertThat(response.asString(), containsStringIgnoringCase(text));
+    }
+
+    @When("I change the issue field {string} to {string}")
+    public void iChangeTheIssueFieldTo(String field, String value) {
+        response = client.updateIssue(issueProjectId, issueIid, Map.of(field, value));
+    }
+
+    @When("I create an issue with a title of {int} characters")
+    public void iCreateAnIssueWithATitleOfLengthCharacters(int length) {
+        response = client.createIssue(ProjectSetup.projectId, Map.of("title", "a".repeat(length)));
     }
 }

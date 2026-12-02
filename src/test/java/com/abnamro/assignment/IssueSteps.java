@@ -24,6 +24,7 @@ import static org.hamcrest.Matchers.containsStringIgnoringCase;
 
 public class IssueSteps {
 
+    private final Map<String, Integer> issueIdsByState = new HashMap<>();
     private GitLabClient client = GitLabClient.authenticated();
     private Response response;
     private long issueProjectId;
@@ -31,7 +32,6 @@ public class IssueSteps {
     private Integer issueId;
     private Integer originalIid;
     private String uniqueValue;
-    private final Map<String, Integer> issueIdsByState = new HashMap<>();
 
     @BeforeAll
     public static void createTestProjects() {
@@ -41,6 +41,10 @@ public class IssueSteps {
     @AfterAll
     public static void deleteTestProjects() {
         ProjectSetup.delete();
+    }
+
+    private static String unique(String prefix) {
+        return prefix + UUID.randomUUID().toString().substring(0, 8);
     }
 
     @Given("an open and a closed issue exist with the same unique label")
@@ -76,7 +80,7 @@ public class IssueSteps {
 
     @When("I list the issues of the project")
     public void iListTheIssuesOfTheProject() {
-        response = client.listIssues(issueProjectId, Map.of());
+        response = client.listIssues(issueProjectId, Map.of("per_page", 100));
     }
 
     @When("I list the issues with that label and state {string}")
@@ -217,10 +221,6 @@ public class IssueSteps {
 
     private Response createForSetup(Map<String, Object> fields) {
         return client.createIssue(ProjectSetup.projectId, fields).then().statusCode(201).extract().response();
-    }
-
-    private static String unique(String prefix) {
-        return prefix + UUID.randomUUID().toString().substring(0, 8);
     }
 
     @Given("an issue exists with title {string}")

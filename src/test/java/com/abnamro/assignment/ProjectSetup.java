@@ -22,7 +22,7 @@ final class ProjectSetup {
     }
 
     private static long create(String role) {
-        return CLIENT.createProject(PROJECT_NAME  + role + System.currentTimeMillis())
+        return CLIENT.createProject(PROJECT_NAME + role + System.currentTimeMillis())
                 .then().statusCode(201)
                 .extract().jsonPath().getLong("id");
     }

@@ -1,0 +1,125 @@
+Positive;
+1: Test case for the whole life of an issue from create to delete
+Feature file: issues_lifecycle.feature
+Test Scenario:
+# create the main and target test projects, should succeed
+# create an issue with title, description and labels bug,backend, should succeed
+# check status 201, title, labels and state opened, should succeed
+# get the issue and check the title, should succeed
+# list the issues and check the issue is there, should succeed
+# update the title and description, should succeed
+# add label urgent and remove label backend, should succeed
+# set time estimate 1h, should succeed
+# remove the time estimate, should succeed
+# close the issue then reopen it, should succeed
+# clone the issue to the target project, should succeed
+# move the issue to the target project, original should be closed, should succeed
+# delete the issue, should succeed
+# get the deleted issue, should fail
+# check status 404, should succeed
+
+
+2: Test case for title with 1 character
+Feature file: issues_edge_cases.feature
+Test Scenario:
+# create an issue with title of 1 character, should succeed
+# check status 201, should succeed
+
+
+3: Test case for title with 255 characters (max)
+Feature file: issues_edge_cases.feature
+Test Scenario:
+# create an issue with title of 255 characters, should succeed
+# check status 201, should succeed
+
+
+4: Test case for title with accents and html
+Feature file: issues_edge_cases.feature
+Test Scenario:
+# create an issue with accents, html tags and quotes in the title, should succeed
+# check status 201, should succeed
+# check the title is saved the same as sent, should succeed
+
+
+5: Test case for filter issues by state opened
+Feature file: issues_list.feature
+Test Scenario:
+# create 2 issues with same label and close one, should succeed
+# list issues with the label and state opened, should succeed
+# only the open issue is returned, should succeed
+
+
+6: Test case for filter issues by state closed
+Feature file: issues_list.feature
+Test Scenario:
+# create 2 issues with same label and close one, should succeed
+# list issues with the label and state closed, should succeed
+# only the closed issue is returned, should succeed
+
+
+7: Test case for search issue by title
+Feature file: issues_list.feature
+Test Scenario:
+# create an issue with a unique title, should succeed
+# search for the title, should succeed
+# only that issue is returned, should succeed
+
+
+Negative;
+8: Test case for read issue with invalid token
+Feature file: issues_edge_cases.feature
+Test Scenario:
+# create an issue in the private project, should succeed
+# get the issue with invalid token, should fail
+# check status 401, should succeed
+
+
+9: Test case for read issue without token
+Feature file: issues_edge_cases.feature
+Test Scenario:
+# create an issue in the private project, should succeed
+# get the issue without token, should fail
+# check status 404 (gitlab hides private project), should succeed
+
+
+10: Test case for create issue with invalid token
+Feature file: issues_edge_cases.feature
+Test Scenario:
+# create an issue with invalid token, should fail
+# check status 401, should succeed
+
+
+11: Test case for create issue without token
+Feature file: issues_edge_cases.feature
+Test Scenario:
+# create an issue without token, should fail
+# check status 401, should succeed
+
+
+12: Test case for create issue without title
+Feature file: issues_edge_cases.feature
+Test Scenario:
+# create an issue without title, should fail
+# check status 400 and error mentions title, should succeed
+
+
+13: Test case for update title to empty
+Feature file: issues_edge_cases.feature
+Test Scenario:
+# create an issue, should succeed
+# update the title to empty, should fail
+# check status 400 and error mentions title, should succeed
+
+
+14: Test case for title with 0 characters
+Feature file: issues_edge_cases.feature
+Test Scenario:
+# create an issue with empty title, should fail
+# check status 400, should succeed
+
+
+15: Test case for title with 256 characters (over max)
+Feature file: issues_edge_cases.feature
+Test Scenario:
+# create an issue with title of 256 characters, should fail
+# check status 400, should succeed
